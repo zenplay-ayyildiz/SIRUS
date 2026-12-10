@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZENPLAY | Oyun Dünyası</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #081426;
+  color: white;
+}
+
+header {
+  padding: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #10243a;
+}
+
+.logo {
+  font-size: 25px;
+  font-weight: bold;
+  color: #39e6a2;
+}
+
+nav a {
+  color: white;
+  text-decoration: none;
+  margin-left: 12px;
+}
+
+.hero {
+  text-align: center;
+  padding: 65px 20px;
+  background: linear-gradient(135deg, #102b4b, #087c68);
+}
+
+.hero h1 {
+  font-size: 42px;
+  margin: 0 0 15px;
+}
+
+.hero p {
+  color: #d7f8ee;
+}
+
+button {
+  border: 0;
+  padding: 13px 22px;
+  border-radius: 9px;
+  background: #39e6a2;
+  color: #082018;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.container {
+  max-width: 900px;
+  margin: auto;
+  padding: 25px 18px;
+}
+
+.games {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+}
+
+.game {
+  background: #142a42;
+  padding: 22px;
+  border-radius: 15px;
+  text-align: center;
+}
+
+.game-icon {
+  font-size: 45px;
+}
+
+#gameArea {
+  display: none;
+  background: #142a42;
+  border-radius: 15px;
+  padding: 25px;
+  text-align: center;
+  margin-top: 20px;
+}
+
+#star {
+  font-size: 55px;
+  cursor: pointer;
+  display: inline-block;
+  margin: 20px;
+}
+
+footer {
+  text-align: center;
+  padding: 25px;
+  color: #9bb2c8;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">ZENPLAY</div>
+  <nav>
+    <a href="#oyunlar">Oyunlar</a>
+    <a href="#hakkimizda">Hakkımızda</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Oyun Dünyasına Hoş Geldin!</h1>
+  <p>Keşfet, oyna ve eğlen. ZENPLAY seni bekliyor!</p>
+  <button onclick="document.getElementById('oyunlar').scrollIntoView()">
+    Oyunları Keşfet
+  </button>
+</section>
+
+<main class="container" id="oyunlar">
+  <h2>🎮 Oyunlarımız</h2>
+
+  <div class="games">
+    <div class="game">
+      <div class="game-icon">⭐</div>
+      <h3>Yıldız Avı</h3>
+      <p>Yıldızlara tıkla ve puan kazan!</p>
+      <button onclick="startGame()">Oyuna Başla</button>
+    </div>
+
+    <div class="game">
+      <div class="game-icon">🧩</div>
+      <h3>Bulmaca</h3>
+      <p>Yakında ZENPLAY'de!</p>
+    </div>
+
+    <div class="game">
+      <div class="game-icon">🚀</div>
+      <h3>Uzay Macerası</h3>
+      <p>Yakında ZENPLAY'de!</p>
+    </div>
+  </div>
+
+  <div id="gameArea">
+    <h2>⭐ Yıldız Avı</h2>
+    <p>10 saniyede kaç yıldız yakalayabilirsin?</p>
+    <h3>Puan: <span id="score">0</span></h3>
+    <h3>Süre: <span id="time">10</span></h3>
+    <div id="star" onclick="catchStar()">⭐</div>
+    <p id="message">Başarılar!</p>
+  </div>
+</main>
+
+<section class="container" id="hakkimizda">
+  <h2>ZENPLAY Hakkında</h2>
+  <p>ZENPLAY, oyunları herkes için bir araya getirmeyi
+  amaçlayan bir oyun platformudur.</p>
+</section>
+
+<footer>
+  © 2026 ZENPLAY. Tüm hakları saklıdır.
+</footer>
+
+<script>
+let score = 0;
+let time = 10;
+let timer;
+
+function startGame() {
+  score = 0;
+  time = 10;
+
+  document.getElementById("score").textContent = score;
+  document.getElementById("time").textContent = time;
+  document.getElementById("message").textContent = "Başarılar!";
+
+  document.getElementById("gameArea").style.display = "block";
+  document.getElementById("gameArea").scrollIntoView();
+
+  clearInterval(timer);
+
+  timer = setInterval(function() {
+    time--;
+    document.getElementById("time").textContent = time;
+
+    if (time <= 0) {
+      clearInterval(timer);
+      document.getElementById("message").textContent =
+        "Oyun bitti! Puanın: " + score;
+    }
+  }, 1000);
+}
+
+function catchStar() {
+  if (time > 0) {
+    score++;
+    document.getElementById("score").textContent = score;
+  }
+}
+</script>
+
+</body>
+</html>
