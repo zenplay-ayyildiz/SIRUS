@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIRUS - Yıldız Avı</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#071426;color:white;
+ font-family:Arial;text-align:center;
+}
+header{padding:20px;color:#36e6c0}
+h1{font-size:30px}
+#info{font-size:20px;margin:15px}
+#arena{
+ position:relative;margin:15px auto;
+ width:92%;height:55vh;min-height:300px;
+ background:linear-gradient(145deg,#102d49,#071426);
+ border:2px solid #24d9b2;border-radius:18px;
+ overflow:hidden;
+}
+#star{
+ position:absolute;font-size:45px;
+ border:0;background:none;display:none;
+ cursor:pointer;
+}
+button.start{
+ background:#16cda5;color:#061526;
+ border:0;border-radius:12px;
+ padding:14px 28px;font-size:18px;
+ font-weight:bold;
+}
+p{color:#b9d9e7}
+</style>
+</head>
+<body>
+<header>
+<h1>⭐ YILDIZ AVI</h1>
+<p>SIRUS ARCADE</p>
+</header>
+
+<div id="info">
+Puan: <b id="score">0</b> |
+Süre: <b id="time">30</b>
+<br><br>
+Rekor: <b id="best">0</b>
+</div>
+
+<button class="start" id="start">OYUNA BAŞLA</button>
+
+<div id="arena">
+<button id="star">⭐</button>
+</div>
+
+<p id="message">30 saniyede yıldızları yakala!</p>
+
+<script>
+let score=0,time=30,playing=false;
+let timer;
+const star=document.getElementById("star");
+const arena=document.getElementById("arena");
+const best=document.getElementById("best");
+
+best.textContent=localStorage.getItem("sirusBest")||0;
+
+function moveStar(){
+ const x=Math.random()*(arena.clientWidth-55);
+ const y=Math.random()*(arena.clientHeight-55);
+ star.style.left=x+"px";
+ star.style.top=y+"px";
+}
+
+document.getElementById("start").onclick=()=>{
+ if(playing)return;
+ score=0;time=30;playing=true;
+ document.getElementById("score").textContent=score;
+ document.getElementById("time").textContent=time;
+ document.getElementById("message").textContent="Yıldızları yakala!";
+ document.getElementById("start").disabled=true;
+ star.style.display="block";
+ moveStar();
+
+ timer=setInterval(()=>{
+  time--;
+  document.getElementById("time").textContent=time;
+  if(time<=0)endGame();
+ },1000);
+};
+
+star.onclick=()=>{
+ if(!playing)return;
+ score++;
+ document.getElementById("score").textContent=score;
+ moveStar();
+};
+
+function endGame(){
+ playing=false;
+ clearInterval(timer);
+ star.style.display="none";
+ document.getElementById("start").disabled=false;
+ let record=Number(localStorage.getItem("sirusBest")||0);
+ if(score>record){
+  localStorage.setItem("sirusBest",score);
+  best.textContent=score;
+  document.getElementById("message").textContent=
+  "🏆 YENİ REKOR! Puanın: "+score;
+ }else{
+  document.getElementById("message").textContent=
+  "Oyun bitti! Puanın: "+score;
+ }
+}
+</script>
+</body>
+</html>
