@@ -3,203 +3,530 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>SIRUS CITY DRIVE</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101820;font-family:Arial}
-#game{width:100vw;height:100vh;display:block}
-#hud{
- position:absolute;top:15px;left:15px;color:white;
- background:#071b2dcc;padding:12px 18px;
- border-radius:12px;font-weight:bold
-}
-#controls{
- position:absolute;bottom:22px;width:100%;
- display:flex;justify-content:space-between;
- padding:0 20px;pointer-events:none
-}
-.group{display:flex;gap:12px;pointer-events:auto}
-button{
- border:2px solid #ffffff99;border-radius:15px;
- background:#087dba;color:white;font-size:22px;
- font-weight:bold;width:65px;height:65px;
- touch-action:none
-}
-#gas{background:#168b43}
-#brake{background:#b83232}
-#message{
- position:absolute;inset:0;display:flex;
- align-items:center;justify-content:center;
- color:white;font-size:22px;text-align:center;
- background:#071b2dcc;padding:25px
-}
+body{margin:0;overflow:hidden;background:#101820;color:white;font-family:Arial}
+button{border:0;cursor:pointer;font-weight:bold}
+#hud{position:fixed;top:12px;left:12px;z-index:5;background:#101820df;padding:12px;border-radius:13px;min-width:145px}
+#logo{font-size:12px;letter-spacing:2px;color:#68dfff}
+#speed{font-size:29px;font-weight:bold}
+#money{color:#7cff9b;font-weight:bold;margin-top:5px}
+#mission{font-size:12px;margin-top:7px;color:#ffe28a}
+#topButtons{position:fixed;top:12px;right:12px;z-index:6;display:flex;gap:7px}
+.topBtn{padding:11px;background:#146e9b;color:white;border-radius:9px}
+#controls{position:fixed;bottom:17px;left:0;right:0;display:flex;justify-content:space-between;padding:0 15px;z-index:6;pointer-events:none}
+.group{display:flex;gap:10px;pointer-events:auto}
+.ctrl{width:64px;height:64px;border-radius:17px;background:#142a3ddd;color:white;font-size:25px;border:1px solid #ffffff55;touch-action:none}
+.ctrl:active{background:#168dc1}
+#hint{position:fixed;bottom:92px;left:50%;transform:translateX(-50%);background:#111b;padding:7px 12px;border-radius:8px;font-size:11px;white-space:nowrap;z-index:4}
+#panel{display:none;position:fixed;inset:0;background:#07111fee;z-index:10;align-items:center;justify-content:center;padding:18px}
+#panelBox{width:min(440px,100%);max-height:85vh;overflow:auto;background:#142333;border:1px solid #3e6278;border-radius:18px;padding:20px}
+.carOption{display:flex;justify-content:space-between;align-items:center;background:#21394d;padding:13px;margin:9px 0;border-radius:10px;gap:10px}
+.carOption button{background:#1689b9;color:white;padding:10px;border-radius:8px}
+#closePanel{background:#b34b4b;color:white;padding:11px 18px;border-radius:9px;margin-top:12px}
+#notice{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#102c3c;padding:12px 18px;border-radius:10px;z-index:8;display:none;text-align:center}
 </style>
 </head>
 <body>
-<div id="hud">SIRUS CITY DRIVE<br>
-Hız: <span id="speed">0</span> km/h
+<div id="hud">
+ <div id="logo">SIRUS CITY DRIVE</div>
+ <div><span id="speed">0</span> <small>KM/H</small></div>
+ <div id="money">💰 $<span id="cash">500</span></div>
+ <div id="mission">Görev: İlk kontrol noktasına git!</div>
 </div>
-<div id="message">SIRUS CITY DRIVE<br><br>Yükleniyor...</div>
+<div id="topButtons">
+ <button class="topBtn" id="cameraBtn">KAMERA</button>
+ <button class="topBtn" id="garageBtn">GARAJ</button>
+</div>
+<div id="notice"></div>
+<div id="hint">WASD / Ok tuşları veya ekrandaki kontroller</div>
 <div id="controls">
  <div class="group">
-  <button id="left">◀</button>
-  <button id="right">▶</button>
+  <button class="ctrl" id="left">◀</button>
+  <button class="ctrl" id="right">▶</button>
  </div>
  <div class="group">
-  <button id="brake">▼</button>
-  <button id="gas">▲</button>
+  <button class="ctrl" id="brake">▼</button>
+  <button class="ctrl" id="gas">▲</button>
  </div>
 </div>
+<div id="panel">
+ <div id="panelBox">
+  <h2>🏁 SIRUS GARAJ</h2>
+  <p>Arabalarını seç veya yeni araba satın al.</p>
+  <div id="cars"></div>
+  <button id="closePanel">GARAJI KAPAT</button>
+ </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
-const message=document.getElementById("message");
 if(!window.THREE){
- message.innerHTML="3D kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.";
+ document.body.innerHTML="3D motoru yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.";
  throw new Error("Three.js yüklenemedi");
 }
 
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x87ceeb);
-scene.fog=new THREE.Fog(0x87ceeb,35,150);
+// KAYIT SİSTEMİ
+let cash=Number(localStorage.getItem("sirusCash")||500);
+let owned=JSON.parse(localStorage.getItem("sirusOwned")||"[0]");
+let selected=Number(localStorage.getItem("sirusCar")||0);
+let missionNo=Number(localStorage.getItem("sirusMission")||0);
 
-const camera=new THREE.PerspectiveCamera(
- 65,innerWidth/innerHeight,0.1,300
-);
+const carTypes=[
+ {name:"SIRUS SPORT",price:0,color:0x0879e8,max:115,acc:32},
+ {name:"SIRUS GT",price:1200,color:0xe52b36,max:145,acc:38},
+ {name:"SIRUS TURBO",price:3000,color:0xeeeeee,max:175,acc:44},
+ {name:"SIRUS LUX",price:6000,color:0x20252e,max:195,acc:48},
+ {name:"SIRUS HYPER",price:12000,color:0x20c9a2,max:230,acc:55}
+];
+
+// SAHNE
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9fc9e8);
+scene.fog=new THREE.Fog(0x9fc9e8,100,650);
+
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1200);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
 renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0xffffff,0x526477,2));
+scene.add(new THREE.HemisphereLight(0xffffff,0x536274,2));
 const sun=new THREE.DirectionalLight(0xffffff,2);
-sun.position.set(-10,25,10);
+sun.position.set(-50,100,40);
+sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);
 scene.add(sun);
 
-function material(color){
- return new THREE.MeshStandardMaterial({color,roughness:0.7});
-}
+const mat=(c,r=.8)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const groundMat=mat(0x526b4d);
+const roadMat=mat(0x292d33);
+const sidewalkMat=mat(0x999b9d);
+const lineMat=mat(0xf4edcf);
 
-const road=new THREE.Mesh(
- new THREE.PlaneGeometry(16,250),
- material(0x292e35)
-);
-road.rotation.x=-Math.PI/2;
-road.position.z=-85;
-scene.add(road);
-
-const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(250,250),
- material(0x39834b)
-);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(1500,4000),groundMat);
 ground.rotation.x=-Math.PI/2;
-ground.position.y=-0.08;
-ground.position.z=-85;
+ground.position.z=-1500;
+ground.receiveShadow=true;
 scene.add(ground);
 
-for(let z=-205;z<40;z+=10){
- const line=new THREE.Mesh(
-  new THREE.BoxGeometry(0.18,0.025,4),
-  material(0xffffff)
- );
- line.position.set(0,0.02,z);
- scene.add(line);
+const road=new THREE.Mesh(new THREE.PlaneGeometry(22,4000),roadMat);
+road.rotation.x=-Math.PI/2;
+road.position.set(0,.02,-1500);
+road.receiveShadow=true;
+scene.add(road);
+
+for(const side of [-1,1]){
+ const walk=new THREE.Mesh(new THREE.BoxGeometry(3,.22,4000),sidewalkMat);
+ walk.position.set(side*12.5,.1,-1500);
+ scene.add(walk);
 }
 
-function makeCar(){
+// YOL ÇİZGİLERİ
+for(let z=20;z>-3900;z-=17){
+ const dash=new THREE.Mesh(new THREE.BoxGeometry(.22,.04,7),lineMat);
+ dash.position.set(0,.06,z);
+ scene.add(dash);
+}
+ü,
+
+// GERÇEKÇİ MODERN APARTMANLAR
+function createApartment(side,z){
+ const building=new THREE.Group();
+
+ const dark=new THREE.MeshStandardMaterial({
+  color:0x303943,roughness:.42
+ });
+ const concrete=new THREE.MeshStandardMaterial({
+  color:0x858b90,roughness:.8
+ });
+ const glass=new THREE.MeshStandardMaterial({
+  color:0x304d60,metalness:.65,roughness:.16
+ });
+ const warmGlass=new THREE.MeshStandardMaterial({
+  color:0xffdca0,emissive:0x49301a,roughness:.3
+ });
+ const rail=new THREE.MeshStandardMaterial({
+  color:0x9eb5c0,metalness:.75,roughness:.2
+ });
+ const plantMat=new THREE.MeshStandardMaterial({color:0x426b42});
+
+ function part(w,h,d,mat,x,y,zz){
+  const m=new THREE.Mesh(
+   new THREE.BoxGeometry(w,h,d),mat
+  );
+  m.position.set(x,y,zz);
+  m.castShadow=true;
+  m.receiveShadow=true;
+  building.add(m);
+  return m;
+ }
+
+ const depth=12;
+ const width=30;
+ const floors=5;
+ const height=5+floors*4;
+
+ // Ana bina
+ part(depth,height,width,concrete,0,height/2,0);
+
+ // Koyu dış cephe kenarları
+ part(.35,height,width,dark,-depth/2-.1,height/2,0);
+ part(.35,height,width,dark,depth/2+.1,height/2,0);
+
+ // Kat kat balkonlar
+ for(let floor=0;floor<floors;floor++){
+  const y=5+floor*4;
+
+  // Katın yatay cephe çizgisi
+  part(depth+.3,.22,width+.3,dark,0,y,0);
+
+  for(let section=-1;section<=1;section++){
+   const zz=section*9;
+
+   // Büyük camlar
+   part(.12,2.6,5.8,warmGlass,-side*(depth/2+.09),y+1.65,zz);
+
+   // Balkon zemini
+   const balconyX=-side*(depth/2+1.15);
+   part(2.5,.2,7.2,dark,balconyX,y+.25,zz);
+
+   // Cam balkon korkuluğu
+   part(.12,1.05,7.2,glass,
+    -side*(depth/2+2.35),y+.9,zz);
+
+   // Metal balkon üst çizgisi
+   part(.15,.08,7.3,rail,
+    -side*(depth/2+2.35),y+1.45,zz);
+
+   // Balkon yan korkulukları
+   for(const edge of [-1,1]){
+    part(2.3,1,.12,glass,
+     balconyX,y+.85,zz+edge*3.55);
+   }
+
+   // Balkon bitkisi
+   if(section!==0){
+    part(.7,.55,.7,plantMat,
+     balconyX-side*.1,y+.65,zz+2.4);
+   }
+  }
+
+  // Katların altındaki dekoratif ışık
+  const light=new THREE.Mesh(
+   new THREE.BoxGeometry(2.2,.08,28),
+   new THREE.MeshBasicMaterial({color:0xffd99b})
+  );
+  light.position.set(-side*(depth/2+1.25),y+.05,0);
+  building.add(light);
+ }
+
+ // Çatı ve üst çıkıntı
+ part(depth+2,.5,width+2,dark,0,height,0);
+ part(depth+3,.2,width+3,dark,0,height+.4,0);
+
+ // Giriş katı
+ part(.15,3,5,glass,-side*(depth/2+.1),1.8,0);
+ part(.2,3,2,warmGlass,-side*(depth/2+.2),1.8,0);
+
+ // Giriş sütunları
+ for(const zz of [-11,11]){
+  part(1,4,1,concrete,-side*(depth/2+.4),2,zz);
+ }
+
+ // Binanın yan cepheleri için dekoratif paneller
+ for(let floor=0;floor<floors;floor++){
+  part(.2,3.4,.35,dark,side*6,5+floor*4,0);
+ }
+
+ building.position.set(side*28,0,z);
+ scene.add(building);
+}
+
+// Şehir boyunca apartmanlar
+for(let z=0;z>-3900;z-=75){
+ createApartment(-1,z);
+ createApartment(1,z-25);
+}
+
+
+// KÜÇÜK SOKAK LAMBALARI
+for(let z=0;z>-3900;z-=65){
+ for(const side of [-1,1]){
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,6,8),mat(0x333a42));
+  pole.position.set(side*14,3,z);
+  scene.add(pole);
+  const arm=new THREE.Mesh(new THREE.BoxGeometry(2,.12,.12),mat(0x333a42));
+  arm.position.set(side*13,5.8,z);
+  scene.add(arm);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.25,10,10),
+   new THREE.MeshBasicMaterial({color:0xffefb0}));
+  bulb.position.set(side*12,5.7,z);
+  scene.add(bulb);
+ }
+}
+
+// ARABA OLUŞTURMA
+function makeCar(color){
  const car=new THREE.Group();
- const blue=material(0x087ee8);
- const dark=material(0x142332);
- const body=new THREE.Mesh(
-  new THREE.BoxGeometry(2,0.65,4),blue
- );
- body.position.y=0.8;
- car.add(body);
+ const bodyMat=mat(color,.28);
+ const glassMat=mat(0x142b3e,.15);
+ const black=mat(0x111318,.5);
+ const white=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x777777});
+ const red=new THREE.MeshStandardMaterial({color:0xff2222,emissive:0x660000});
 
- const cabin=new THREE.Mesh(
-  new THREE.BoxGeometry(1.55,0.65,1.9),dark
- );
- cabin.position.set(0,1.35,-0.25);
- car.add(cabin);
+ function part(w,h,d,m,x,y,z){
+  const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);
+  p.position.set(x,y,z);
+  p.castShadow=true;
+  car.add(p);
+  return p;
+ }
+ part(2.15,.65,4.4,bodyMat,0,.85,0);
+ part(1.8,.85,2.1,glassMat,0,1.5,-.25);
+ part(2.1,.14,1.1,bodyMat,0,1.2,-1.55);
+ part(2.1,.14,.8,bodyMat,0,1.2,1.8);
 
- for(const x of [-1,1]){
-  for(const z of [-1.25,1.25]){
-   const wheel=new THREE.Mesh(
-    new THREE.CylinderGeometry(0.4,0.4,0.28,16),
-    material(0x111111)
-   );
+ for(const x of [-.8,.8]){
+  for(const z of [-1.4,1.4]){
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.3,20),black);
    wheel.rotation.z=Math.PI/2;
-   wheel.position.set(x,0.48,z);
+   wheel.position.set(x,.48,z);
    car.add(wheel);
   }
- }
- const light=material(0xff3333);
- for(const x of [-0.65,0.65]){
-  const lamp=new THREE.Mesh(
-   new THREE.BoxGeometry(0.35,0.2,0.08),light
-  );
-  lamp.position.set(x,0.85,2.03);
-  car.add(lamp);
+  part(.38,.22,.08,white,x,.86,-2.22);
+  part(.38,.2,.08,red,x,.83,2.22);
  }
  return car;
 }
 
-const car=makeCar();
-car.position.set(0,0,3);
-scene.add(car);
+let player=makeCar(carTypes[selected].color);
+player.position.set(0,0,5);
+scene.add(player);
 
-for(let side of [-1,1]){
- for(let z=-200;z<20;z+=16){
-  const h=8+Math.random()*17;
-  const w=5+Math.random()*5;
-  const building=new THREE.Mesh(
-   new THREE.BoxGeometry(w,h,7+Math.random()*5),
-   material([0x8999a9,0x647d91,0xb1a99c,0x526779][Math.floor(Math.random()*4)])
-  );
-  building.position.set(side*(13+Math.random()*9),h/2,z);
-  scene.add(building);
- }
+// TRAFİK
+const traffic=[];
+function makeTraffic(z,x){
+ const colors=[0xd92e38,0xe6e6e6,0x20252e,0xe2b52c,0x328c64];
+ const c=makeCar(colors[Math.floor(Math.random()*colors.length)]);
+ c.scale.set(.85,.85,.9);
+ c.position.set(x,0,z);
+ scene.add(c);
+ traffic.push({car:c,speed:12+Math.random()*13});
+}
+for(let i=0;i<10;i++){
+ makeTraffic(-100-i*85,Math.random()>.5?3.5:-3.5);
 }
 
+// PARA TOPLAMA
+const coins=[];
+const coinMat=new THREE.MeshStandardMaterial({
+ color:0xffd43b,metalness:.7,roughness:.2,emissive:0x5a3900
+});
+function makeCoin(x,z){
+ const coin=new THREE.Mesh(new THREE.TorusGeometry(.65,.18,10,20),coinMat);
+ coin.position.set(x,1.2,z);
+ coin.rotation.x=Math.PI/2;
+ scene.add(coin);
+ coins.push(coin);
+}
+for(let z=-55;z>-3800;z-=55){
+ makeCoin(Math.random()>.5?3.5:-3.5,z);
+}
+
+// GÖREV KONTROL NOKTALARI
+const checkpoints=[];
+const gateMat=new THREE.MeshStandardMaterial({
+ color:0x20e6ff,emissive:0x087b9a
+});
+for(let i=1;i<=15;i++){
+ const gate=new THREE.Mesh(new THREE.TorusGeometry(5,.28,12,36),gateMat);
+ gate.position.set(0,4,-i*230);
+ scene.add(gate);
+ checkpoints.push(gate);
+}
+
+// OYUN DURUMU
 let speed=0;
-let steer=0;
-let gas=false,brake=false;
-let distance=0;
-
-function hold(id,callback){
- const el=document.getElementById(id);
- el.addEventListener("pointerdown",e=>{
-  e.preventDefault();callback(true);
- });
- ["pointerup","pointercancel","pointerleave"].forEach(event=>{
-  el.addEventListener(event,()=>callback(false));
- });
+let cameraMode=0;
+let gas=false,brake=false,left=false,right=false;
+const keys={};
+let noticeTimer;
+function notice(t){
+ const el=document.getElementById("notice");
+ el.textContent=t;
+ el.style.display="block";
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>el.style.display="none",2200);
 }
-hold("left",v=>steer=v?-1:0);
-hold("right",v=>steer=v?1:0);
+function save(){
+ localStorage.setItem("sirusCash",cash);
+ localStorage.setItem("sirusOwned",JSON.stringify(owned));
+ localStorage.setItem("sirusCar",selected);
+ localStorage.setItem("sirusMission",missionNo);
+}
+function updateHUD(){
+ document.getElementById("cash").textContent=cash.toLocaleString("tr-TR");
+ document.getElementById("mission").textContent=
+ "Görev "+(missionNo+1)+": "+(missionNo<15?"Kontrol noktasına git!":"Şehir turu tamamlandı!");
+}
+updateHUD();
+
+addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function hold(id,fn){
+ const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{e.preventDefault();fn(true)});
+ el.addEventListener("pointerup",()=>fn(false));
+ el.addEventListener("pointerleave",()=>fn(false));
+ el.addEventListener("pointercancel",()=>fn(false));
+}
 hold("gas",v=>gas=v);
 hold("brake",v=>brake=v);
+hold("left",v=>left=v);
+hold("right",v=>right=v);
 
+document.getElementById("cameraBtn").onclick=()=>{
+ cameraMode=1-cameraMode;
+ notice(cameraMode===0?"Takip kamerası":"Sürücü kamerası");
+};
+
+// GARAJ
+function openGarage(){
+ const panel=document.getElementById("panel");
+ const list=document.getElementById("cars");
+ list.innerHTML="";
+ carTypes.forEach((c,i)=>{
+  const has=owned.includes(i);
+  const row=document.createElement("div");
+  row.className="carOption";
+  const info=document.createElement("div");
+  info.innerHTML="<b>"+c.name+"</b><br><small>Hız: "+c.max+" km/h</small><br><small>"+(has?"Satın alındı":"Fiyat: $"+c.price)+"</small>";
+  const btn=document.createElement("button");
+  btn.textContent=has?(selected===i?"SEÇİLİ":"SEÇ"):"SATIN AL";
+  btn.onclick=()=>{
+   if(has){
+    selected=i;
+    scene.remove(player);
+    player=makeCar(c.color);
+    player.position.set(0,0,5);
+    scene.add(player);
+    save();
+    notice(c.name+" seçildi!");
+    openGarage();
+   }else if(cash>=c.price){
+    cash-=c.price;
+    owned.push(i);
+    selected=i;
+    scene.remove(player);
+    player=makeCar(c.color);
+    player.position.set(0,0,5);
+    scene.add(player);
+    save();updateHUD();
+    notice("Yeni araba satın alındı!");
+    openGarage();
+   }else{
+    notice("Bu araba için daha fazla para toplamalısın!");
+   }
+  };
+  row.append(info,btn);
+  list.appendChild(row);
+ });
+ panel.style.display="flex";
+}
+document.getElementById("garageBtn").onclick=openGarage;
+document.getElementById("closePanel").onclick=()=>{
+ document.getElementById("panel").style.display="none";
+};
+
+// ANİMASYON
+const clock=new THREE.Clock();
+const up=new THREE.Vector3(0,1,0);
 function animate(){
  requestAnimationFrame(animate);
- const dt=0.016;
- if(gas)speed=Math.min(160,speed+55*dt);
- else speed=Math.max(0,speed-12*dt);
- if(brake)speed=Math.max(0,speed-90*dt);
+ const dt=Math.min(clock.getDelta(),.04);
 
- car.position.x+=steer*speed*0.009;
- car.position.x=Math.max(-5.5,Math.min(5.5,car.position.x));
+ const accelerating=gas||keys.w||keys.arrowup;
+ const braking=brake||keys.s||keys.arrowdown;
+ const steer=(left||keys.a||keys.arrowleft?1:0)-
+             (right||keys.d||keys.arrowright?1:0);
 
- distance+=speed*dt/3.6;
- document.getElementById("speed").textContent=Math.round(speed);
+ const spec=carTypes[selected];
+ if(accelerating)speed+=spec.acc*dt;
+ else speed-=8*dt;
+ if(braking)speed-=45*dt;
+ speed=THREE.MathUtils.clamp(speed,0,spec.max);
 
- camera.position.lerp(
-  new THREE.Vector3(car.position.x,5.5,9),
-  0.08
+ if(speed>1){
+  player.rotation.y+=steer*dt*(speed/45);
+ }
+ const forward=new THREE.Vector3(
+  Math.sin(player.rotation.y),0,-Math.cos(player.rotation.y)
  );
- camera.lookAt(car.position.x,0.8,-5);
+ player.position.addScaledVector(forward,speed*dt*.12);
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-8.5,8.5);
 
+ // TRAFİK HAREKETİ
+ for(const t of traffic){
+  t.car.position.z+=t.speed*dt*.12;
+  if(t.car.position.z>player.position.z+30){
+   t.car.position.z=player.position.z-350-Math.random()*250;
+   t.car.position.x=Math.random()>.5?3.5:-3.5;
+  }
+  const distance=t.car.position.distanceTo(player.position);
+  if(distance<2.8&&speed>15){
+   speed*=.45;
+   notice("Dikkat! Trafiğe çarptın.");
+  }
+ }
+
+ // PARA TOPLAMA
+ for(let i=coins.length-1;i>=0;i--){
+  const coin=coins[i];
+  coin.rotation.z+=dt*2;
+  if(coin.position.distanceTo(player.position)<3){
+   scene.remove(coin);
+   coins.splice(i,1);
+   cash+=100;
+   updateHUD();save();
+   notice("+100$ PARA KAZANDIN!");
+  }
+ }
+
+ // GÖREVLER
+ if(missionNo<checkpoints.length){
+  const gate=checkpoints[missionNo];
+  if(Math.abs(player.position.z-gate.position.z)<5&&Math.abs(player.position.x)<6){
+   scene.remove(gate);
+   missionNo++;
+   cash+=500;
+   updateHUD();save();
+   notice("GÖREV TAMAMLANDI! +500$");
+  }
+ }
+
+ // KAMERA
+ if(cameraMode===0){
+  const offset=new THREE.Vector3(0,5,10).applyAxisAngle(up,player.rotation.y);
+  const target=player.position.clone().add(offset);
+  camera.position.lerp(target,1-Math.pow(.001,dt));
+  const look=player.position.clone().add(
+   new THREE.Vector3(0,1,-7).applyAxisAngle(up,player.rotation.y)
+  );
+  camera.lookAt(look);
+ }else{
+  const eye=new THREE.Vector3(0,1.45,-.5).applyAxisAngle(up,player.rotation.y);
+  camera.position.copy(player.position).add(eye);
+  const ahead=new THREE.Vector3(0,1,-12).applyAxisAngle(up,player.rotation.y);
+  camera.lookAt(player.position.clone().add(ahead));
+ }
+
+ document.getElementById("speed").textContent=Math.round(speed*1.8);
  renderer.render(scene,camera);
 }
 animate();
@@ -209,8 +536,7 @@ addEventListener("resize",()=>{
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
-message.innerHTML="SIRUS CITY DRIVE<br><br>🚗 Hazırsın!<br><br>Gaz tuşuna bas ve sür!";
-setTimeout(()=>message.style.display="none",2200);
 </script>
 </body>
 </html>
+
